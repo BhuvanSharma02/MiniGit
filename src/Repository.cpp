@@ -3,21 +3,11 @@
 #include<string>
 #include<fstream>
 
-
-
-
 void Repository::init() {
 
-    
-    fs::path directory = ".mygit";
-    fs::path commit = ".mygit/commit";
-    fs::path staging = ".mygit/staging";
-    fs::path head = ".mygit/head";
-    
-    
     if (!exists(directory)) {
         fs::create_directory(directory);
-        fs::create_directory(commit);
+        fs::create_directory(commit_path);
         fs::create_directory(staging);
         std::ofstream headfile(head);
         
@@ -31,6 +21,29 @@ void Repository::init() {
     
 }
 
+int Repository::commitCount() {
+    int count_commit = 0;
+    
+    if (fs::exists(commit_path) && fs::is_directory(commit_path)) {
+        for (const auto &itr : fs::directory_iterator(commit_path)) {
+            count_commit++;
+        }
+    }
+
+    return count_commit;
+}
+
+int Repository::stagingCount() {
+    int count_staging = 0;
+    if (fs::exists(staging) && fs::is_directory(staging)) {
+        for (const auto &itr : fs::directory_iterator(staging)) {
+            count_staging++;
+        }
+    }
+
+    return count_staging;
+}
+
 void Repository::status() {
     
     if (!fs::exists(".mygit")) {
@@ -38,26 +51,9 @@ void Repository::status() {
         return;
     }
 
-    fs::path commit = ".mygit/commit";
-    fs::path staging = ".mygit/staging";
-
-    int count_commit = 0;
-    int count_staging = 0;
-    if (fs::exists(commit) && fs::is_directory(commit)) {
-        for (const auto &itr : fs::directory_iterator(commit)) {
-            count_commit++;
-        }
-    }
-
-    if (fs::exists(staging) && fs::is_directory(staging)) {
-        for (const auto &itr : fs::directory_iterator(staging)) {
-            count_staging++;
-        }
-    }
-
     std::cout << "Repository Status\n";
-    std::cout << "Commit: " << count_commit << std::endl;
-    std::cout << "Staging: " << count_staging << std::endl;
+    std::cout << "Commit: " << commitCount() << std::endl;
+    std::cout << "Staging: " << stagingCount() << std::endl;
 
 }
 
@@ -66,23 +62,67 @@ void Repository::log() {
 }
 
 
-void Repository::add(const std::vector<std::filesystem::path>& files) {
-    fs::path staging = ".mygit/staging";
+void Repository::add(const std::unordered_set<std::filesystem::path>& files) {
     if (!fs::is_directory(staging)) {
         std::cerr << "Use 'git init' before staging" << std::endl;
         return;
     }
-    for (auto i : files) {
-        if (fs::exists(i)) {
-            if (!fs::exists(staging / i.filename())){
-                fs::copy(i, staging / i.filename(), fs::copy_options::skip_existing);
-                std::cout << i.filename() << " added successfully!" << std::endl;}
-            else {
-                std::cout << i.filename() << " already staged.\n";
-            }
-        }
-        else {
-            std::cout << i.filename() << " Not Found!\n";
+    for (const auto &i : files) {
+        fs::path dest = staging / i.filename();
+
+        std::cout << "Source      : " << fs::absolute(i) << '\n';
+        std::cout << "Destination : " << fs::absolute(dest) << '\n';
+
+        std::cout << "Exists? " << fs::exists(dest) << '\n';
+        fs::copy(i, dest, fs::copy_options::overwrite_existing);
+        // if (fs::exists(i)) {
+        //         fs::copy_file(i, staging / i.filename(), fs::copy_options::skip_existing);
+        //         std::cout << i.filename() << " added successfully!" << std::endl;
+        // }
+        // else {
+        //     std::cout << i.filename() << " Not Found!\n";
+        // }
+    }
+}
+
+void Repository::commit() {
+    if (!fs::exists(commit_path)) {
+        std::cerr<<"My not initialized Use 'mygit init' to initialize\n";
+        return; 
+    }
+    if (stagingCount()==0) {
+        std::cout << "No file staged yet!\n";
+        return;
+    }
+
+    std::string folder_name = "Commit" + (std::to_string(commitCount()));
+    fs::path commitFolder = commit_path / folder_name;
+    fs::create_directory(commitFolder);
+
+    bool commitStatus = true;
+
+    for (const auto &i : fs::directory_iterator(staging)) {
+        fs::path old = i.path();
+        fs::path updated = commitFolder / old.filename();
+
+        try{fs::copy(i , updated);}
+        catch(fs::filesystem_error &e){
+            std::cout << e.what(); 
+            commitStatus = false;
         }
     }
+    if (commitStatus==true){
+    std::cout << "Committed Successfully!\n";}
+
+    else {
+        std::cout << "Commit Failed!\n";
+        fs::remove_all(commitFolder);
+        return;
+    }
+
+    for (const auto& entry : fs::directory_iterator(staging))
+    {
+        fs::remove(entry.path());
+    }
+    
 }

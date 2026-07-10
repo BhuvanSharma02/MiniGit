@@ -1,20 +1,18 @@
 #include "Repository.h"
 #include <iostream>
 #include <string>
-#include <filesystem>
-#include <vector>
-using namespace std;
+
 
 int main (int argc, char* argv[]) {
 
     Repository repo;
 
     if (argc<2) {
-        cout << "Missing Usage <Command>";
+        std::cout << "Missing Usage <Command>";
         return 0;
     }
     
-    string command = argv[1];
+    std::string command = argv[1];
     
     if (command == "init") {
         repo.init();
@@ -29,15 +27,21 @@ int main (int argc, char* argv[]) {
     }
 
     else if (command == "add") {
-        vector<std::filesystem::path> files;
+        std::unordered_set<fs::path> files;
         for (int i = 2 ; i < argc ; ++i) {
-            files.emplace_back(argv[i]);
+            if (!files.count(argv[i])) {
+                files.emplace(argv[i]);
+            }
         }
         repo.add(files);
     }
 
+    else if (command == "commit") {
+        repo.commit();
+    }
+
     else {
-        cout << "Unknown Command: " << argv[1];
+        std::cout << "Unknown Command: " << argv[1];
     }
 
     return 0;
