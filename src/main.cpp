@@ -1,7 +1,8 @@
 #include "Repository.h"
 #include <iostream>
 #include <string>
-
+#include <filesystem>
+#include <vector>
 using namespace std;
 
 int main (int argc, char* argv[]) {
@@ -25,6 +26,14 @@ int main (int argc, char* argv[]) {
 
     else if (command == "log") {
         repo.log();
+    }
+
+    else if (command == "add") {
+        vector<std::filesystem::path> files;
+        for (int i = 2 ; i < argc ; ++i) {
+            files.emplace_back(argv[i]);
+        }
+        repo.add(files);
     }
 
     else {
