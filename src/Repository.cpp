@@ -95,7 +95,11 @@ void Repository::commit() {
         return;
     }
 
-    std::string folder_name = "Commit" + (std::to_string(commitCount()));
+    std::ifstream head_file = head;
+    int commit_count = -1;
+    head_file >> commit_count;
+
+    std::string folder_name = "Commit" + std::to_string(++commit_count);
     fs::path commitFolder = commit_path / folder_name;
     fs::create_directory(commitFolder);
 
@@ -112,7 +116,10 @@ void Repository::commit() {
         }
     }
     if (commitStatus==true){
-    std::cout << "Committed Successfully!\n";}
+    std::cout << "Committed Successfully!\n";
+    std::ofstream head_file = head;
+    head_file << commit_count;
+    }
 
     else {
         std::cout << "Commit Failed!\n";
