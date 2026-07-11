@@ -58,7 +58,19 @@ void Repository::status() {
 }
 
 void Repository::log() {
-    std::cout << "Repository Log";
+    std::ifstream commitStream(head);
+    int last_commit;
+    commitStream>>last_commit;
+
+    std::cout << "Latest Commit : Commit" + std::to_string(last_commit) << "\n\n";
+    
+    for (int i = last_commit ; i>=0 ; i--) {
+        fs::path commitFolder = commit_path / ("Commit" + std::to_string(i));
+
+        if (fs::exists(commitFolder)) {
+            std::cout << commitFolder.filename() << std::endl;
+        }
+    }
 }
 
 
